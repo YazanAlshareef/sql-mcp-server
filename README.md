@@ -114,9 +114,25 @@ Most MCP clients take a JSON entry like this. Use your own absolute path.
 
 Set `BOOKSTORE_DB` to point at a different SQLite file.
 
+## Web demo
+
+`app.py` is a Gradio page over the same database: a schema browser, a SQL box, four prebuilt business questions (the SQL behind `monthly_sales`, `top_books`, `low_stock` and `top_customers`), a panel that sends an INSERT, DROP, ATTACH, PRAGMA write and a two-statement injection through the guard and shows its answer, and the MCP client config.
+
+```
+pip install -r requirements.txt
+python app.py
+```
+
+Then open the local address Gradio prints (http://127.0.0.1:7860 by default).
+
+- Read-only. The box calls `db.run_select`, so it uses the same `sql_guard` check, `mode=ro` connection and authorizer as the MCP server. Nothing in the demo can write.
+- One SELECT or `WITH ... SELECT` per run, at most 500 rows (100 by default), stopped after 5 seconds.
+- Needs Python 3.11 or newer, like the server.
+- I have run the handlers and the served endpoints from a script, not looked at the page in a browser, and have not deployed it. `SPACE_README.md` holds the Hugging Face Space front-matter; a Space reads it from a file named `README.md` at its root.
+
 ## Why Python
 
-The official Python SDK (`mcp`, its `FastMCP` helper) does the protocol work, and `sqlite3` ships with Python, so the SDK is the only dependency. My other portfolio projects are Python too. I built it against `mcp` 1.30; `requirements.txt` allows 1.30 up to, but not including, 2.
+The official Python SDK (`mcp`, its `FastMCP` helper) does the protocol work, and `sqlite3` ships with Python, so the SDK is the only dependency. My other portfolio projects are Python too. I built it against `mcp` 1.30, and `requirements.txt` pins the exact versions I ran.
 
 ## What broke
 
