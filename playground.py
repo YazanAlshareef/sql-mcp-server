@@ -82,4 +82,3 @@ MCP_CONFIG_DESKTOP = """{
   }
 }"""
 
-MCP_CONFIG_CODE = "claude mcp add bookstore-sql -- python C:/path/to/sql-mcp-server/server.py"

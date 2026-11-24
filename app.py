@@ -52,8 +52,7 @@ with gr.Blocks(title="Bookstore SQL playground") as demo:
     reply = gr.Textbox(label="Guard response", interactive=False)
 
     gr.Markdown("### Use it from an MCP client\nPoint the client at `server.py` from a local clone. Use your own absolute path.")
-    gr.Code(value=playground.MCP_CONFIG_DESKTOP, language="json", label="Claude Desktop (claude_desktop_config.json)", interactive=False)
-    gr.Code(value=playground.MCP_CONFIG_CODE, language="shell", label="Claude Code", interactive=False)
+    gr.Code(value=playground.MCP_CONFIG_DESKTOP, language="json", label="MCP client config (JSON)", interactive=False)
 
     prebuilt.change(fill_prebuilt, prebuilt, sql_box)
     run.click(run_sql, [sql_box, limit], [results, status])
