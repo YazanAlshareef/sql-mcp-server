@@ -132,7 +132,7 @@ Then open the local address Gradio prints (http://127.0.0.1:7860 by default).
 
 ## Why Python
 
-The official Python SDK (`mcp`, its `FastMCP` helper) does the protocol work, and `sqlite3` ships with Python, so the SDK is the only dependency. My other portfolio projects are Python too. I built it against `mcp` 1.30, and `requirements.txt` pins the exact versions I ran.
+The official Python SDK (`mcp`, its `FastMCP` helper) does the protocol work, and `sqlite3` ships with Python, so the SDK is the server's only dependency. `gradio` and `pandas` in `requirements.txt` are for the web demo (`app.py`), and `pytest` for the tests. My other portfolio projects are Python too. I built it against `mcp` 1.30, and `requirements.txt` pins the exact versions I ran.
 
 ## What broke
 
@@ -148,7 +148,7 @@ The official Python SDK (`mcp`, its `FastMCP` helper) does the protocol work, an
 - `run_select` can read every column, including the synthetic customer emails. Fine for fake data. For a real database you would need table and column allow-lists first.
 - stdio only, no authentication. It runs as a local process for one user.
 - I have only tested it with my own Python client script, not inside a desktop MCP app.
-- `ruff` and `mypy` have not been run.
+- CI runs `ruff check .` (rules in `ruff.toml`); `mypy` has not been run.
 
 ## License
 
