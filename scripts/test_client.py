@@ -1,7 +1,6 @@
 """Starts server.py over stdio and calls every tool, the resource and the prompt.
 Run from the repo root:  python scripts/test_client.py"""
 import asyncio
-import json
 import sys
 from pathlib import Path
 
