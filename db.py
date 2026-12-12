@@ -2,7 +2,9 @@
 import os
 import sqlite3
 import time
+from collections.abc import Sequence
 from pathlib import Path
+from typing import Any
 
 from sql_guard import check_select
 
@@ -31,7 +33,7 @@ _SAFE_PRAGMAS = {"table_info", "foreign_key_list"}
 _DENIED_FUNCTIONS = {"randomblob", "zeroblob"}
 
 
-def _authorizer(action, arg1, arg2, *_):
+def _authorizer(action: int, arg1: str | None, arg2: str | None, *_: str | None) -> int:
     if action == sqlite3.SQLITE_FUNCTION and (arg2 or "").lower() in _DENIED_FUNCTIONS:
         return sqlite3.SQLITE_DENY
     if action in _ALLOWED:
@@ -51,12 +53,12 @@ def connect() -> sqlite3.Connection:
     return conn
 
 
-def _plain(v):
+def _plain(v: Any) -> Any:
     """BLOBs come back as bytes, which JSON cannot encode. Show their size instead."""
     return f"<blob {len(v)} bytes>" if isinstance(v, (bytes, bytearray)) else v
 
 
-def _row_limit(limit) -> tuple[int, str | None]:
+def _row_limit(limit: object) -> tuple[int, str | None]:
     """Clamp a requested row limit to 1..MAX_ROWS. Returns (limit, note or None)."""
     if isinstance(limit, float) and limit.is_integer():
         limit = int(limit)
@@ -74,7 +76,9 @@ def _row_limit(limit) -> tuple[int, str | None]:
     return limit, None
 
 
-def run_select(sql: str, params=(), limit: int = DEFAULT_ROWS, timeout: float = TIMEOUT_SECONDS) -> dict:
+def run_select(
+    sql: str, params: Sequence[Any] = (), limit: object = DEFAULT_ROWS, timeout: float = TIMEOUT_SECONDS
+) -> dict[str, Any]:
     """Run one guarded SELECT. Returns columns, rows, truncated flag.
 
     A limit outside 1..MAX_ROWS is clamped, and the result then carries a
@@ -91,7 +95,7 @@ def run_select(sql: str, params=(), limit: int = DEFAULT_ROWS, timeout: float = 
         rows = cur.fetchmany(limit + 1)
         columns = [d[0] for d in cur.description or []]
         truncated = len(rows) > limit
-        result = {
+        result: dict[str, Any] = {
             "columns": columns,
             "rows": [[_plain(v) for v in r] for r in rows[:limit]],
             "row_count": min(len(rows), limit),
@@ -113,7 +117,7 @@ def list_tables() -> list[str]:
     return [row[0] for row in r["rows"]]
 
 
-def describe_table(name: str) -> dict:
+def describe_table(name: str) -> dict[str, Any]:
     # Table name is checked against the real list, then passed as a bound parameter.
     if name not in list_tables():
         raise ValueError(f"unknown table: {name}")

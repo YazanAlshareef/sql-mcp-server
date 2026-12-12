@@ -1,5 +1,7 @@
 """MCP server exposing a read-only view of the bookstore database (stdio)."""
 import sqlite3
+from collections.abc import Callable
+from typing import Any
 
 from mcp.server.fastmcp import FastMCP
 
@@ -10,7 +12,7 @@ from sql_guard import RejectedQuery
 mcp = FastMCP("bookstore-sql", log_level="WARNING")
 
 
-def _safe(fn, *args, **kwargs):
+def _safe(fn: Callable[..., Any], *args: Any, **kwargs: Any) -> Any:
     """Turn expected failures into a clean error message for the client."""
     try:
         return fn(*args, **kwargs)
