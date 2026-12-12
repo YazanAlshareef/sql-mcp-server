@@ -63,7 +63,7 @@ def _raw(sql, params=()):
 
 def _expected_monthly(year=None):
     # Recomputed in Python from raw rows, not with the tool's SQL.
-    totals = {}
+    totals: dict[str, tuple[set[int], int]] = {}
     for order_id, day, qty, cents in _raw(
         "SELECT o.order_id, o.ordered_on, oi.quantity, oi.unit_price_cents FROM orders o "
         "JOIN order_items oi ON oi.order_id = o.order_id WHERE o.status = 'completed'"
@@ -104,7 +104,7 @@ def test_monthly_sales_year_without_orders_is_empty():
 
 
 def _stock():
-    stock = {}
+    stock: dict[str, int] = {}
     for title, change in _raw(
         "SELECT b.title, m.quantity_change FROM books b JOIN inventory_movements m ON m.book_id = b.book_id"
     ):

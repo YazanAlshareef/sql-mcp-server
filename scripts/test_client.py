@@ -6,6 +6,8 @@ from pathlib import Path
 
 from mcp import ClientSession, StdioServerParameters
 from mcp.client.stdio import stdio_client
+from mcp.types import TextContent, TextResourceContents
+from pydantic import AnyUrl
 
 ROOT = Path(__file__).resolve().parent.parent
 params = StdioServerParameters(command=sys.executable, args=[str(ROOT / "server.py")], cwd=str(ROOT))
@@ -42,10 +44,14 @@ async def main():
                 show(f"run_select({sql!r})", result)
                 assert result.isError, f"attack was not rejected: {sql}"
 
-            res = await s.read_resource("schema://bookstore")
-            print("\n=== resource schema://bookstore (first 200 chars)\n" + res.contents[0].text[:200])
+            res = await s.read_resource(AnyUrl("schema://bookstore"))
+            schema = res.contents[0]
+            assert isinstance(schema, TextResourceContents), "schema resource is not text"
+            print("\n=== resource schema://bookstore (first 200 chars)\n" + schema.text[:200])
             p = await s.get_prompt("analyze_sales_by_month", {"year": "2025"})
-            print("\n=== prompt analyze_sales_by_month\n" + p.messages[0].content.text)
+            message = p.messages[0].content
+            assert isinstance(message, TextContent), "prompt message is not text"
+            print("\n=== prompt analyze_sales_by_month\n" + message.text)
 
 
 asyncio.run(main())

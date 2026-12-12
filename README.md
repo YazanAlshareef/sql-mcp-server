@@ -148,7 +148,7 @@ The official Python SDK (`mcp`, its `FastMCP` helper) does the protocol work, an
 - `run_select` can read every column, including the synthetic customer emails. Fine for fake data. For a real database you would need table and column allow-lists first.
 - stdio only, no authentication. It runs as a local process for one user.
 - I have only tested it with my own Python client script, not inside a desktop MCP app.
-- CI runs `ruff check .` (rules in `ruff.toml`); `mypy` has not been run.
+- CI runs `ruff check .` (rules in `ruff.toml`) and `mypy .` (settings in `mypy.ini`; the server modules must be fully annotated, the demo, scripts and tests are only checked where they are typed).
 
 ## License
 
