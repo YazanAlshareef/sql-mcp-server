@@ -128,6 +128,7 @@ def test_limit_in_range_has_no_note():
 
 
 def test_bad_limit_type_is_a_clean_error():
-    for bad in ("ten", None, 2.5, True, [3]):
+    assert db.run_select("SELECT * FROM order_items", limit="-5")["note"] == "limit -5 is below 1; used 1"
+    for bad in ("ten", "--5", "2.5", None, 2.5, True, [3]):
         with pytest.raises(ValueError, match="limit must be a whole number"):
             db.run_select("SELECT 1", limit=bad)

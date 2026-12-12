@@ -60,8 +60,11 @@ def _row_limit(limit) -> tuple[int, str | None]:
     """Clamp a requested row limit to 1..MAX_ROWS. Returns (limit, note or None)."""
     if isinstance(limit, float) and limit.is_integer():
         limit = int(limit)
-    elif isinstance(limit, str) and limit.strip().lstrip("+-").isdigit():
-        limit = int(limit)
+    elif isinstance(limit, str):
+        try:
+            limit = int(limit.strip())
+        except ValueError:
+            pass  # rejected just below with the same message as other bad types
     if isinstance(limit, bool) or not isinstance(limit, int):
         raise ValueError(f"limit must be a whole number, got {limit!r}")
     if limit > MAX_ROWS:
