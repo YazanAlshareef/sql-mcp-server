@@ -39,3 +39,15 @@ def test_trailing_semicolon_is_trimmed():
 def test_empty_or_non_string_is_rejected(sql):
     with pytest.raises(RejectedQuery):
         check_select(sql)
+
+
+@pytest.mark.parametrize("sql", ["SELECT(1)", "select(1)as x", "SELECT'a'", 'SELECT"a"', "WITH t(x) AS (SELECT 1) SELECT x FROM t"])
+def test_select_without_space_after_keyword_is_allowed(sql):
+    assert check_select(sql) == sql
+
+
+@pytest.mark.parametrize("sql", ["SELECTX 1", "SELECT_1", "(DELETE FROM t)", "DELETE(1)", "(SELECT 1)"])
+def test_other_first_words_are_rejected(sql):
+    # (SELECT 1) is a syntax error in SQLite, so the guard keeps rejecting it
+    with pytest.raises(RejectedQuery):
+        check_select(sql)

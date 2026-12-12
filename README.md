@@ -69,7 +69,7 @@ Revenue counts `completed` orders only: `quantity * unit_price_cents`, shown in 
 
 Three layers. A bug in one should not be enough.
 
-1. `sql_guard.py` strips comments and string contents, rejects a `;` in the middle, and requires the first word to be `SELECT` or `WITH`.
+1. `sql_guard.py` strips comments and string contents, rejects a `;` in the middle, and requires the first word to be `SELECT` or `WITH` (`SELECT(1)` counts; the word ends at any non-letter).
 2. The database opens with SQLite `mode=ro`, so SQLite itself refuses writes.
 3. A SQLite authorizer allows only select, read and function actions. `INSERT`, `DELETE`, `ATTACH` and `PRAGMA` are denied even if they get past layer 1, for example `WITH x AS (...) DELETE ...`.
 

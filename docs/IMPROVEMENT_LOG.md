@@ -28,7 +28,7 @@ Each branch was reviewed on its own against main (3e877a2).
 
 ### Backlog, top 5 not yet done
 
-1. Guard rejects valid read-only forms such as `SELECT(1)` and `(SELECT 1)` (sql_guard.py:61-63). Fails closed. Effort S, risk low. Changes behaviour: more queries accepted.
+1. Guard rejects valid read-only forms such as `SELECT(1)` and `(SELECT 1)` (sql_guard.py:61-63). Fails closed. Effort S, risk low. Changes behaviour: more queries accepted. Done 2026-12-12 for `SELECT(1)` and `SELECT'a'`. `(SELECT 1)` stays rejected: SQLite itself says syntax error for it.
 2. Row limit is silently clamped, and a bad type escapes as a raw error (db.py:59, server.py:19). Effort S, risk low.
 3. Thin tests for the business tools: `monthly_sales` and `low_stock` have none (tests/test_business.py:32-52, server.py:46-55, 70-78). Effort M, risk low.
 4. No direct tests for the guard edge cases such as unterminated quotes and bracket identifiers (sql_guard.py:26, 34, 44). Effort S, risk low.

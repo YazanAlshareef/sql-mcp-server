@@ -3,6 +3,7 @@
 The second line is db.py: read-only connection plus an authorizer.
 Neither one alone is trusted.
 """
+import re
 
 
 class RejectedQuery(ValueError):
@@ -58,7 +59,9 @@ def check_select(sql: str) -> str:
     body = skeleton.rstrip("; \t\r\n")
     if ";" in body:
         raise RejectedQuery("only one statement is allowed")
-    first = body.split(None, 1)[0].upper() if body else ""
+    # First word ends at any non-word character, so SELECT(1) and SELECT'a' count as SELECT.
+    m = re.match(r"\w+", body)
+    first = m.group(0).upper() if m else ""
     if first not in ("SELECT", "WITH"):
         raise RejectedQuery("only SELECT queries are allowed")
     return sql.strip().rstrip(";").strip()
