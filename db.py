@@ -56,10 +56,32 @@ def _plain(v):
     return f"<blob {len(v)} bytes>" if isinstance(v, (bytes, bytearray)) else v
 
 
+def _row_limit(limit) -> tuple[int, str | None]:
+    """Clamp a requested row limit to 1..MAX_ROWS. Returns (limit, note or None)."""
+    if isinstance(limit, float) and limit.is_integer():
+        limit = int(limit)
+    elif isinstance(limit, str):
+        try:
+            limit = int(limit.strip())
+        except ValueError:
+            pass  # rejected just below with the same message as other bad types
+    if isinstance(limit, bool) or not isinstance(limit, int):
+        raise ValueError(f"limit must be a whole number, got {limit!r}")
+    if limit > MAX_ROWS:
+        return MAX_ROWS, f"limit {limit} is above the maximum of {MAX_ROWS}; used {MAX_ROWS}"
+    if limit < 1:
+        return 1, f"limit {limit} is below 1; used 1"
+    return limit, None
+
+
 def run_select(sql: str, params=(), limit: int = DEFAULT_ROWS, timeout: float = TIMEOUT_SECONDS) -> dict:
-    """Run one guarded SELECT. Returns columns, rows, truncated flag."""
+    """Run one guarded SELECT. Returns columns, rows, truncated flag.
+
+    A limit outside 1..MAX_ROWS is clamped, and the result then carries a
+    "note" saying so. A limit that is not a whole number raises ValueError.
+    """
     sql = check_select(sql)
-    limit = max(1, min(int(limit), MAX_ROWS))
+    limit, note = _row_limit(limit)
     conn = connect()
     try:
         deadline = time.monotonic() + timeout
@@ -69,12 +91,15 @@ def run_select(sql: str, params=(), limit: int = DEFAULT_ROWS, timeout: float = 
         rows = cur.fetchmany(limit + 1)
         columns = [d[0] for d in cur.description or []]
         truncated = len(rows) > limit
-        return {
+        result = {
             "columns": columns,
             "rows": [[_plain(v) for v in r] for r in rows[:limit]],
             "row_count": min(len(rows), limit),
             "truncated": truncated,
         }
+        if note:
+            result["note"] = note
+        return result
     except sqlite3.OperationalError as e:
         if "interrupted" in str(e):
             raise TimeoutError(f"query stopped after {timeout} seconds") from e
