@@ -95,7 +95,7 @@ These run in `tests/test_security.py`. Each attack must fail, and a final check 
 | endless recursive query | stopped by the timeout |
 | table name with SQL in it passed to `describe_table` | rejected, name must exist in `sqlite_master` |
 
-Other tests cover the row limit, a path with a space and `#` in the folder name, BLOB values, and the business tools. `top_books` and `top_customers` match the sample output of queries Q02 and Q06 in my bookstore repo. `monthly_sales` and `low_stock` are not cross-checked against anything.
+Other tests cover the row limit, a path with a space and `#` in the folder name, BLOB values, and the business tools. `top_books` and `top_customers` match the sample output of queries Q02 and Q06 in my bookstore repo. `monthly_sales` and `low_stock` are checked against totals recomputed in Python from the raw rows (not with the same SQL).
 
 ## Connect an MCP client
 

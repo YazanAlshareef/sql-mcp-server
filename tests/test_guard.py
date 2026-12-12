@@ -51,3 +51,25 @@ def test_other_first_words_are_rejected(sql):
     # (SELECT 1) is a syntax error in SQLite, so the guard keeps rejecting it
     with pytest.raises(RejectedQuery):
         check_select(sql)
+
+
+@pytest.mark.parametrize("sql", [
+    "SELECT 'a''b'; DELETE FROM t",   # doubled quote does not hide the real end of the literal
+    'SELECT "a""b"; DELETE FROM t',
+    "SELECT [a'b]; DELETE FROM t",     # a quote inside brackets does not open a literal
+    "-- only a comment",
+    "/* only a comment */",
+])
+def test_second_statement_or_comment_only_is_rejected(sql):
+    with pytest.raises(RejectedQuery):
+        check_select(sql)
+
+
+@pytest.mark.parametrize("sql", [
+    "SELECT 'DELETE FROM t'",
+    "SELECT [a'b] FROM t",
+    "/* note */ SELECT 1",
+    "-- note\nSELECT 1",
+])
+def test_keywords_in_literals_and_leading_comments_are_allowed(sql):
+    assert check_select(sql) == sql
