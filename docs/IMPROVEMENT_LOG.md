@@ -30,8 +30,8 @@ Each branch was reviewed on its own against main (3e877a2).
 
 1. Guard rejects valid read-only forms such as `SELECT(1)` and `(SELECT 1)` (sql_guard.py:61-63). Fails closed. Effort S, risk low. Changes behaviour: more queries accepted. Done 2026-12-12 for `SELECT(1)` and `SELECT'a'`. `(SELECT 1)` stays rejected: SQLite itself says syntax error for it.
 2. Row limit is silently clamped, and a bad type escapes as a raw error (db.py:59, server.py:19). Effort S, risk low. Done 2026-12-12: a clamped result carries a `note`; a limit that is not a whole number raises "limit must be a whole number".
-3. Thin tests for the business tools: `monthly_sales` and `low_stock` have none (tests/test_business.py:32-52, server.py:46-55, 70-78). Effort M, risk low.
-4. No direct tests for the guard edge cases such as unterminated quotes and bracket identifiers (sql_guard.py:26, 34, 44). Effort S, risk low.
+3. Thin tests for the business tools: `monthly_sales` and `low_stock` have none (tests/test_business.py:32-52, server.py:46-55, 70-78). Effort M, risk low. Done 2026-12-12: 7 tests; expected values are recomputed in Python from raw rows. Not changed: low_stock returns at most 100 rows (it says truncated), and a book with no inventory rows would not be listed (none in the sample data).
+4. No direct tests for the guard edge cases such as unterminated quotes and bracket identifiers (sql_guard.py:26, 34, 44). Effort S, risk low. Done: tests/test_guard.py (unterminated quotes, brackets, comments); 2026-12-12 added doubled quotes, quotes inside brackets and comment-only input.
 5. No lint or type check, and none in CI (.github/workflows/ci.yml:19-21, requirements.txt:1-2). Effort M, risk low.
 
 ### Lessons
