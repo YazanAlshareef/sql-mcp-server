@@ -47,3 +47,14 @@ Diagrams live on the docs/diagrams branch, in docs/diagrams/ (architecture.md, d
 ### Status
 
 All branches are local and await the owner's approval. Nothing is pushed or merged.
+
+## 2026-12-13, status update
+
+The "Status" line above is out of date. Checked against main (e030e10):
+
+- The three cycle-1 branches are merged: the 1 MB value cap (db.py `MAX_VALUE_BYTES`, `setlimit`), the 500-table listing (`list_tables` uses `MAX_ROWS`) and the failing attack check in `scripts/test_client.py`.
+- Backlog items 1 to 5 are done in pull requests #1 and #4 to #7, with the limits noted under each item.
+- Open issues: the README no longer has the first-draft line, and it now says Python 3.11 or newer is required (Setup and web demo sections).
+- Lint and type checks run in CI: ruff and mypy.
+- 102 tests pass on main.
+- The diagrams are on main in docs/diagrams/ and linked from the README; there is no docs/diagrams branch on GitHub.
