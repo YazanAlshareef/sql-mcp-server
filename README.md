@@ -19,6 +19,14 @@ ERROR: Error executing tool run_select: only SELECT queries are allowed
 ERROR: Error executing tool run_select: only one statement is allowed
 ```
 
+## At a glance
+
+![How sql-mcp-server fits together (animated)](docs/assets/hero.svg)
+
+![Real client output: one tool result and four blocked attacks.](docs/assets/results.svg)
+
+*Real client output: one tool result and four blocked attacks. Synthetic bookstore data. Both images are SVG; PNG copies are in `docs/assets/`.*
+
 ## Quick start
 
 Requires Python 3.11 or newer (the 1 MB value cap uses `Connection.setlimit`, added in 3.11).
