@@ -81,7 +81,7 @@ Three layers. A bug in one should not be enough.
 2. The database opens with SQLite `mode=ro`, so SQLite itself refuses writes.
 3. A SQLite authorizer allows only select, read and function actions. `INSERT`, `DELETE`, `ATTACH` and `PRAGMA` are denied even if they get past layer 1, for example `WITH x AS (...) DELETE ...`.
 
-On top of that: a row cap (500 max, 100 default; a limit outside 1 to 500 is clamped and the result gets a `note` saying so, and a limit that is not a whole number is an error), a 5 second timeout through a progress handler, and `randomblob` and `zeroblob` are denied because one call can allocate a huge value. BLOBs in results show as `<blob N bytes>` so they survive JSON.
+On top of that: a total result cap of about 2 MB (rows past it are dropped and the result gets a `note`), a 20,000 character SQL limit, tighter SQLite limits (expression depth, compound selects, LIKE pattern length, function arguments, no ATTACH), `load_extension` and `fts3_tokenizer` denied, unexpected errors reported to the client as a generic message (detail goes to the server log), a row cap (500 max, 100 default; a limit outside 1 to 500 is clamped and the result gets a `note` saying so, and a limit that is not a whole number is an error), a 5 second timeout through a progress handler, and `randomblob` and `zeroblob` are denied because one call can allocate a huge value. BLOBs in results show as `<blob N bytes>` so they survive JSON.
 
 ### What the tests try
 

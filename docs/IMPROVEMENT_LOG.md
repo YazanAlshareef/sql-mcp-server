@@ -58,3 +58,15 @@ The "Status" line above is out of date. Checked against main (e030e10):
 - Lint and type checks run in CI: ruff and mypy.
 - 102 tests pass on main.
 - The diagrams are on main in docs/diagrams/ and linked from the README; there is no docs/diagrams branch on GitHub.
+
+## 2026-12-15, hardening pass
+
+Found by probing the code: one query could return about 500 MB (500 rows of 1 MB, about 1 GB resident memory), `fts3_tokenizer` was callable, and a table name containing a double quote broke `describe_table`.
+
+- Total result cap of 2 MB, rows streamed one at a time; a `note` says when it applies.
+- SQL length cap, tighter SQLite limits, `load_extension` and `fts3_tokenizer` denied.
+- Unexpected errors become "internal error" for the client and are logged on stderr.
+- `describe_table` quotes table names correctly.
+- Public demo queue limited (20 waiting, 2 at a time).
+- 19 new tests in tests/test_hardening.py. 121 tests pass; ruff and mypy clean.
+- Not fixed: pip-audit reports 4 advisories on orjson 3.13.0 (pulled in by gradio); no fixed release exists yet.
