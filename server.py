@@ -1,4 +1,5 @@
 """MCP server exposing a read-only view of the bookstore database (stdio)."""
+import logging
 import sqlite3
 from collections.abc import Callable
 from typing import Any
@@ -8,6 +9,8 @@ from mcp.server.fastmcp import FastMCP
 import db
 import queries
 from sql_guard import RejectedQuery
+
+log = logging.getLogger("sql-mcp-server")
 
 mcp = FastMCP("bookstore-sql", log_level="WARNING")
 
@@ -21,6 +24,11 @@ def _safe(fn: Callable[..., Any], *args: Any, **kwargs: Any) -> Any:
     except sqlite3.Error as e:
         # Bad SQL, unknown table, or an action the authorizer denied.
         raise ValueError(f"SQL error: {e}") from None
+    except Exception:
+        # Anything unexpected (missing database file, disk error): log the detail
+        # on stderr, tell the client only that it failed, so paths do not leak.
+        log.exception("unexpected error in tool call")
+        raise ValueError("internal error; see the server log") from None
 
 
 @mcp.tool()

@@ -59,5 +59,8 @@ with gr.Blocks(title="Bookstore SQL playground") as demo:
     for label, btn in blocked_buttons.items():
         btn.click(lambda label=label: show_blocked(label), None, [sent, reply])
 
+# Public demo: bound the work a visitor can queue up.
+demo.queue(max_size=20, default_concurrency_limit=2)
+
 if __name__ == "__main__":
     demo.launch()

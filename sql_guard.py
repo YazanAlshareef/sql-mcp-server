@@ -6,6 +6,9 @@ Neither one alone is trusted.
 import re
 
 
+MAX_SQL_CHARS = 20_000
+
+
 class RejectedQuery(ValueError):
     pass
 
@@ -55,6 +58,8 @@ def check_select(sql: str) -> str:
     """Return the cleaned query if it is a single SELECT, else raise."""
     if not isinstance(sql, str) or not sql.strip():
         raise RejectedQuery("empty query")
+    if len(sql) > MAX_SQL_CHARS:
+        raise RejectedQuery(f"query is longer than {MAX_SQL_CHARS} characters")
     skeleton = _strip(sql).strip()
     body = skeleton.rstrip("; \t\r\n")
     if ";" in body:

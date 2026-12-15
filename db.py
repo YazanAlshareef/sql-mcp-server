@@ -6,13 +6,15 @@ from collections.abc import Sequence
 from pathlib import Path
 from typing import Any
 
-from sql_guard import check_select
+from sql_guard import MAX_SQL_CHARS, check_select
 
 DB_PATH = Path(os.environ.get("BOOKSTORE_DB", Path(__file__).parent / "data" / "bookstore.db"))
 MAX_ROWS = 500
 DEFAULT_ROWS = 100
 TIMEOUT_SECONDS = 5.0
 MAX_VALUE_BYTES = 1_000_000
+# Total size of one result. A per-value cap alone still allows 500 rows x 1 MB.
+MAX_RESULT_BYTES = 2_000_000
 
 # Only these SQLite action codes may run. Anything else (INSERT, UPDATE,
 # DELETE, CREATE, DROP, ALTER, ATTACH, PRAGMA, TRANSACTION...) is denied.
@@ -30,7 +32,7 @@ _SAFE_PRAGMAS = {"table_info", "foreign_key_list"}
 
 
 # Can allocate huge values in one call (memory blow-up before the timeout fires).
-_DENIED_FUNCTIONS = {"randomblob", "zeroblob"}
+_DENIED_FUNCTIONS = {"randomblob", "zeroblob", "load_extension", "fts3_tokenizer"}
 
 
 def _authorizer(action: int, arg1: str | None, arg2: str | None, *_: str | None) -> int:
@@ -49,8 +51,22 @@ def connect() -> sqlite3.Connection:
     conn.row_factory = sqlite3.Row
     # Caps any single string/blob so functions like printf cannot allocate hundreds of MB. Needs Python 3.11+.
     conn.setlimit(sqlite3.SQLITE_LIMIT_LENGTH, MAX_VALUE_BYTES)
+    # Cheap-to-set limits that shut down pathological queries early.
+    conn.setlimit(sqlite3.SQLITE_LIMIT_SQL_LENGTH, MAX_SQL_CHARS)
+    conn.setlimit(sqlite3.SQLITE_LIMIT_EXPR_DEPTH, 100)
+    conn.setlimit(sqlite3.SQLITE_LIMIT_COMPOUND_SELECT, 20)
+    conn.setlimit(sqlite3.SQLITE_LIMIT_LIKE_PATTERN_LENGTH, 1000)
+    conn.setlimit(sqlite3.SQLITE_LIMIT_FUNCTION_ARG, 20)
+    conn.setlimit(sqlite3.SQLITE_LIMIT_ATTACHED, 0)
     conn.set_authorizer(_authorizer)
     return conn
+
+
+def _size(v: Any) -> int:
+    """Rough byte size of one value, for the total result cap."""
+    if isinstance(v, (str, bytes, bytearray)):
+        return len(v)
+    return 8
 
 
 def _plain(v: Any) -> Any:
@@ -92,17 +108,33 @@ def run_select(
         # Returning non-zero from the handler aborts the running query.
         conn.set_progress_handler(lambda: 1 if time.monotonic() > deadline else 0, 10000)
         cur = conn.execute(sql, params)
-        rows = cur.fetchmany(limit + 1)
         columns = [d[0] for d in cur.description or []]
-        truncated = len(rows) > limit
+        out: list[list[Any]] = []
+        total = 0
+        truncated = False
+        size_capped = False
+        for r in cur:  # one row at a time, so a huge result is never held in memory
+            if len(out) >= limit:
+                truncated = True
+                break
+            total += sum(_size(v) for v in r)
+            if total > MAX_RESULT_BYTES:
+                if not out:
+                    raise ValueError("a single row is larger than the result size limit; select fewer or shorter columns")
+                truncated = size_capped = True
+                break
+            out.append([_plain(v) for v in r])
         result: dict[str, Any] = {
             "columns": columns,
-            "rows": [[_plain(v) for v in r] for r in rows[:limit]],
-            "row_count": min(len(rows), limit),
+            "rows": out,
+            "row_count": len(out),
             "truncated": truncated,
         }
-        if note:
-            result["note"] = note
+        notes = [note] if note else []
+        if size_capped:
+            notes.append(f"result cut at about {MAX_RESULT_BYTES // 1_000_000} MB; select fewer or shorter columns")
+        if notes:
+            result["note"] = "; ".join(notes)
         return result
     except sqlite3.OperationalError as e:
         if "interrupted" in str(e):
@@ -128,7 +160,8 @@ def describe_table(name: str) -> dict[str, Any]:
         "SELECT \"from\" AS column_name, \"table\" AS ref_table, \"to\" AS ref_column FROM pragma_foreign_key_list(?)",
         (name,), limit=MAX_ROWS,
     )
-    count = run_select(f'SELECT COUNT(*) FROM "{name}"')["rows"][0][0]
+    quoted = name.replace('"', '""')
+    count = run_select(f'SELECT COUNT(*) FROM "{quoted}"')["rows"][0][0]
     return {
         "table": name,
         "row_count": count,
